@@ -1,0 +1,475 @@
+{
+  "id": "MDDV2kNcndEH1YFX",
+  "name": "Desafio 02 - 2 Escalonamento humano",
+  "active": true,
+  "nodes": [
+    {
+      "id": "862392a5-dc51-4f02-b721-2dd33f6deaf8",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "protocolo",
+              "type": "string"
+            },
+            {
+              "name": "origem",
+              "type": "string"
+            },
+            {
+              "name": "prioridade",
+              "type": "string"
+            },
+            {
+              "name": "motivo",
+              "type": "string"
+            },
+            {
+              "name": "resumo",
+              "type": "string"
+            },
+            {
+              "name": "nome",
+              "type": "string"
+            },
+            {
+              "name": "contato",
+              "type": "string"
+            },
+            {
+              "name": "sessao",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cb261a2e-563f-4114-87eb-c3579f3c0078",
+      "name": "Preparar caso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Prepara o caso da fila humana. Modo: Run Once for Each Item.\nconst e = $json;\nconst limpa = (v) => (v === undefined || v === null ? '' : String(v).trim());\nconst origem = (limpa(e.origem) || 'ASSISTENTE').toUpperCase();\nlet prioridade = limpa(e.prioridade).toUpperCase();\nif (['ALTA', 'URGENTE', 'CRITICA', 'CRÍTICA'].includes(prioridade)) prioridade = 'URGENTE';\nif (!['URGENTE', 'NORMAL', 'BAIXA'].includes(prioridade)) prioridade = 'NORMAL';\n\nconst agora = $now.setZone('America/Cuiaba');\nlet protocolo = limpa(e.protocolo).toUpperCase();\nconst valido = /^SEMA-\\d{8}-\\d{5,}$/.test(protocolo);\nconst gerado = !valido;\nif (!valido) protocolo = `SEMA-${agora.toFormat('yyyyLLdd')}-${String($execution.id).padStart(5, '0')}`;\n\n// Prazo pela prioridade (Central de Atendimento: plantão em 2 h; demais em 5 dias úteis)\nlet prazo, limite;\nif (prioridade === 'URGENTE') {\n  prazo = 'contato da equipe de plantão da fiscalização em até 2 horas';\n  limite = agora.plus({ hours: 2 });\n} else {\n  prazo = 'primeira resposta da equipe em até 5 dias úteis';\n  limite = agora;\n  let uteis = 0;\n  while (uteis < 5) { limite = limite.plus({ days: 1 }); if (limite.weekday <= 5) uteis++; }\n}\n// Chave de idempotência: o protocolo informado; no chat sem protocolo, a sessão\nconst sessao = limpa(e.sessao);\nconst chave = valido ? protocolo : (sessao ? `CHAT:${sessao}` : protocolo);\n\nreturn {\n  json: {\n    chave,\n    protocolo,\n    protocolo_gerado: gerado,\n    origem,\n    prioridade,\n    motivo: limpa(e.motivo),\n    resumo: limpa(e.resumo).slice(0, 1000),\n    nome: limpa(e.nome),\n    contato: limpa(e.contato),\n    sessao,\n    situacao: 'AGUARDANDO ATENDIMENTO',\n    prazo,\n    prazo_limite: limite.toISO(),\n    registrado_em: agora.toISO(),\n    execucao_id: String($execution.id),\n  },\n};"
+      }
+    },
+    {
+      "id": "75d07978-9c2a-4cef-baf4-197abed6415f",
+      "name": "Caso já registrado?",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "escalonamentos"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chave",
+              "condition": "eq",
+              "keyValue": "={{ $json.chave }}"
+            }
+          ]
+        },
+        "limit": 1
+      }
+    },
+    {
+      "id": "67b2dbc2-de56-48a7-be84-c15ea94ab000",
+      "name": "Reenvio?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5a0f7236-812b-4bbc-8613-86e08a36e360",
+              "leftValue": "={{ $json.protocolo }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "fb6075ff-e77b-470f-b203-2cafb103f61a",
+      "name": "Devolver caso existente",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        900,
+        -120
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "98d40632-5792-4ac6-a705-3dbd55484b57",
+              "name": "protocolo",
+              "value": "={{ $json.protocolo }}",
+              "type": "string"
+            },
+            {
+              "id": "29a6c728-249b-482a-bc77-f552ce6c4656",
+              "name": "prazo",
+              "value": "={{ $json.prazo }}",
+              "type": "string"
+            },
+            {
+              "id": "6cb77c23-a622-4cf1-b934-b69d460dacb1",
+              "name": "situacao",
+              "value": "={{ $json.situacao }}",
+              "type": "string"
+            },
+            {
+              "id": "91be7dd9-f799-4f3c-83be-3b383c46b332",
+              "name": "novo",
+              "value": "={{ false }}",
+              "type": "boolean"
+            },
+            {
+              "id": "52a02d45-7b17-4be8-8142-acf47d88b86d",
+              "name": "mensagem",
+              "value": "Caso já estava na fila humana; nenhum registro novo foi criado.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3cd4122f-0777-4ab8-b194-1819b60f296e",
+      "name": "Montar registro",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        900,
+        120
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fc05e5dc-e53b-4245-afda-a9e03d009109",
+              "name": "chave",
+              "value": "={{ $('Preparar caso').item.json.chave }}",
+              "type": "string"
+            },
+            {
+              "id": "ff5eed66-1257-4c59-ada0-db6fa069f0b9",
+              "name": "protocolo",
+              "value": "={{ $('Preparar caso').item.json.protocolo }}",
+              "type": "string"
+            },
+            {
+              "id": "0e87884f-fe69-434e-b58d-204b13aff1b5",
+              "name": "origem",
+              "value": "={{ $('Preparar caso').item.json.origem }}",
+              "type": "string"
+            },
+            {
+              "id": "4b70a621-6ba3-456c-8d8f-45b77fed143f",
+              "name": "prioridade",
+              "value": "={{ $('Preparar caso').item.json.prioridade }}",
+              "type": "string"
+            },
+            {
+              "id": "de446202-9842-42ab-8204-c7f3cc011581",
+              "name": "motivo",
+              "value": "={{ $('Preparar caso').item.json.motivo }}",
+              "type": "string"
+            },
+            {
+              "id": "88b6c27c-485c-41ec-a538-f04087241df9",
+              "name": "resumo",
+              "value": "={{ $('Preparar caso').item.json.resumo }}",
+              "type": "string"
+            },
+            {
+              "id": "6b66410c-fd43-46c6-9e85-c2abde6f6444",
+              "name": "nome",
+              "value": "={{ $('Preparar caso').item.json.nome }}",
+              "type": "string"
+            },
+            {
+              "id": "68c2b5ad-ff60-4aa0-a072-1f5068d0eae6",
+              "name": "contato",
+              "value": "={{ $('Preparar caso').item.json.contato }}",
+              "type": "string"
+            },
+            {
+              "id": "c4513a30-772e-40d3-b450-f6b6a3a13fea",
+              "name": "sessao",
+              "value": "={{ $('Preparar caso').item.json.sessao }}",
+              "type": "string"
+            },
+            {
+              "id": "95ed58e3-7f7e-4a9a-9dde-063860d2bedb",
+              "name": "situacao",
+              "value": "={{ $('Preparar caso').item.json.situacao }}",
+              "type": "string"
+            },
+            {
+              "id": "2053b2a4-7bbd-45fc-b5fc-857ca18bb16e",
+              "name": "prazo",
+              "value": "={{ $('Preparar caso').item.json.prazo }}",
+              "type": "string"
+            },
+            {
+              "id": "598e371f-2997-475c-a6d7-79305c589302",
+              "name": "prazo_limite",
+              "value": "={{ $('Preparar caso').item.json.prazo_limite }}",
+              "type": "string"
+            },
+            {
+              "id": "67a49622-5fdd-4f46-88e9-9e4f61fd94fa",
+              "name": "registrado_em",
+              "value": "={{ $('Preparar caso').item.json.registrado_em }}",
+              "type": "string"
+            },
+            {
+              "id": "5bfae6b0-a9f1-4bae-95e2-43dd86243a12",
+              "name": "execucao_id",
+              "value": "={{ $('Preparar caso').item.json.execucao_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "28f05957-37fa-4f0f-80a2-eef11c68e03f",
+      "name": "Registrar na fila humana",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        120
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "escalonamentos"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e690d862-327d-4fab-bcf9-4c19a6150435",
+      "name": "Avisar equipe (Gmail)",
+      "webhookId": "8b11b914-78f2-4097-ac5c-9c91676130c8",
+      "disabled": true,
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1340,
+        120
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "central.atendimento@sema.exemplo.gov.br",
+        "subject": "=[Central] {{ $json.prioridade }} - {{ $json.protocolo }}",
+        "emailType": "text",
+        "message": "=Novo caso na fila humana.\nProtocolo: {{ $json.protocolo }}\nOrigem: {{ $json.origem }}\nPrioridade: {{ $json.prioridade }}\nMotivo: {{ $json.motivo }}\nPrazo: {{ $json.prazo }}\n\nConsulte a Data table escalonamentos para o contato.",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "56ef95bd-b6d1-49a2-b407-35f056a8607d",
+      "name": "Resposta ao chamador",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1560,
+        120
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "55ff39f4-030e-498e-b22a-c95b6adc4efe",
+              "name": "protocolo",
+              "value": "={{ $('Preparar caso').item.json.protocolo }}",
+              "type": "string"
+            },
+            {
+              "id": "9ec61ccb-16fb-4571-8fc3-08abc1bb0242",
+              "name": "prazo",
+              "value": "={{ $('Preparar caso').item.json.prazo }}",
+              "type": "string"
+            },
+            {
+              "id": "310e8bbf-2585-4fd7-9a2a-abaf9cd13022",
+              "name": "situacao",
+              "value": "={{ $('Preparar caso').item.json.situacao }}",
+              "type": "string"
+            },
+            {
+              "id": "612dbdbf-4150-4bc1-9e94-30b0bd61598f",
+              "name": "novo",
+              "value": "={{ true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "bc1da2e9-5d6c-4de2-922a-b231cb47e780",
+              "name": "mensagem",
+              "value": "Caso registrado na fila da equipe humana.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Preparar caso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar caso": {
+      "main": [
+        [
+          {
+            "node": "Caso já registrado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Caso já registrado?": {
+      "main": [
+        [
+          {
+            "node": "Reenvio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reenvio?": {
+      "main": [
+        [
+          {
+            "node": "Devolver caso existente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Montar registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar registro": {
+      "main": [
+        [
+          {
+            "node": "Registrar na fila humana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar na fila humana": {
+      "main": [
+        [
+          {
+            "node": "Avisar equipe (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar equipe (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Resposta ao chamador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": false,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "quePBuLFC3Jfpznw",
+    "timezone": "America/Cuiaba",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

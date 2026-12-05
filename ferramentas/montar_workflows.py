@@ -252,7 +252,9 @@ if (c.prioridade === 'URGENTE' && c.categoria === 'DENUNCIA') setor = 'Coordenad
 
 // Próximo passo fixado pelo workflow (vai à redação e à revisão como fato)
 let proximo_passo;
-if (escalonado) proximo_passo = 'a equipe humana da Central fará contato pelo meio informado, dentro do prazo indicado';
+const semContato = !entrada.email && !entrada.telefone;
+if (escalonado && semContato) proximo_passo = 'a equipe humana da Central tratará o caso dentro do prazo indicado; como não foi informado contato, o andamento pode ser acompanhado pelo número de protocolo';
+else if (escalonado) proximo_passo = 'a equipe humana da Central fará contato pelo meio informado, dentro do prazo indicado';
 else if (c.categoria === 'FORA_DE_COMPETENCIA') proximo_passo = 'a SEMA-MT não adotará providência; o cidadão deve procurar o órgão competente indicado';
 else proximo_passo = 'o setor responsável analisará a demanda e dará a primeira resposta dentro do prazo indicado';
 
@@ -331,7 +333,7 @@ const linhas = [
   `A Central de Atendimento da SEMA-MT registrou sua demanda sob o protocolo ${base.protocolo}. O setor responsável é ${base.setor}, e o prazo é: ${base.prazo}.`,
 ];
 if (base.incendio_em_andamento) linhas.push('', 'Se o incêndio continua, ligue imediatamente para o Corpo de Bombeiros pelo número 193.');
-if (base.escalonado) linhas.push('', 'A demanda foi encaminhada à equipe humana da Central, que fará contato pelo meio informado.');
+if (base.escalonado) linhas.push('', (base.email || base.telefone) ? 'A demanda foi encaminhada à equipe humana da Central, que fará contato pelo meio informado.' : 'A demanda foi encaminhada à equipe humana da Central. Como não foi informado contato, acompanhe o andamento pelo número de protocolo.');
 if (base.categoria === 'FORA_DE_COMPETENCIA' && base.orgao_competente) linhas.push('', `O assunto não é de competência da SEMA-MT. Procure: ${base.orgao_competente}.`);
 linhas.push('', 'Este registro não representa decisão sobre o pedido. Mensagem automática padrão da Central de Atendimento da SEMA-MT.');
 const padrao = linhas.join('\n');

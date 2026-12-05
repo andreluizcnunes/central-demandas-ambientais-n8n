@@ -1,0 +1,174 @@
+{
+  "id": "lTreJVO8WNw6OkfT",
+  "name": "Desafio 02 - 3 Consulta de protocolo",
+  "active": true,
+  "nodes": [
+    {
+      "id": "4715b66a-228e-4c79-bf07-ffb22ba6ff58",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "protocolo",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ecd88a9f-ef31-45ba-8727-2bdb6af88527",
+      "name": "Normalizar protocolo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Normaliza o protocolo pedido. Modo: Run Once for Each Item.\nconst bruto = String($json.protocolo ?? '').toUpperCase();\nconst achado = bruto.match(/SEMA-\\d{8}-\\d{5,}/);\nreturn { json: { protocolo: achado ? achado[0] : bruto.trim(), formato_valido: Boolean(achado) } };"
+      }
+    },
+    {
+      "id": "1d32b0fc-5cc0-4efa-a0f9-0d98bec7d12e",
+      "name": "Buscar em demandas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demandas"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $('Normalizar protocolo').item.json.protocolo }}"
+            }
+          ]
+        },
+        "limit": 1
+      }
+    },
+    {
+      "id": "3ac0c758-07bc-4e18-b785-07b9294690ee",
+      "name": "Buscar em escalonamentos",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "escalonamentos"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $('Normalizar protocolo').item.json.protocolo }}"
+            }
+          ]
+        },
+        "limit": 1
+      }
+    },
+    {
+      "id": "d5a2f4b3-3f8c-4483-9d99-54615714fa00",
+      "name": "Montar resposta sem dados pessoais",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Devolve somente situação, setor e datas. Nome, e-mail, telefone, contato, texto e resumo\n// ficam de fora no próprio sub-workflow, antes de qualquer dado voltar ao agente.\nconst pedido = $('Normalizar protocolo').first().json;\nconst demanda = $('Buscar em demandas').first().json;\nconst caso = $('Buscar em escalonamentos').first().json;\nconst temDemanda = Boolean(demanda && demanda.protocolo);\nconst temCaso = Boolean(caso && caso.protocolo);\nconst data = (v) => (v ? DateTime.fromISO(String(v)).setZone('America/Cuiaba').toFormat('dd/MM/yyyy HH:mm') : '');\n\nif (!pedido.formato_valido) {\n  return [{ json: { protocolo: pedido.protocolo, encontrado: false, mensagem: 'Formato inválido. O protocolo da Central tem o formato SEMA-AAAAMMDD-NNNNN.' } }];\n}\nif (!temDemanda && !temCaso) {\n  return [{ json: { protocolo: pedido.protocolo, encontrado: false, mensagem: 'Protocolo inexistente: não há demanda nem atendimento registrado com esse número.' } }];\n}\nconst r = { protocolo: pedido.protocolo, encontrado: true };\nif (temDemanda) {\n  r.tipo = 'demanda registrada pela recepção';\n  r.situacao = demanda.situacao;\n  r.setor = demanda.setor;\n  r.prazo = demanda.prazo;\n  r.registrado_em = data(demanda.registrado_em);\n  r.encaminhado_equipe_humana = demanda.escalonado === true;\n} else {\n  r.tipo = caso.origem === 'ASSISTENTE' ? 'atendimento humano aberto pelo assistente' : 'caso na fila da equipe humana';\n  r.situacao = caso.situacao;\n  r.setor = 'Equipe de atendimento humano da Central';\n  r.prazo = caso.prazo;\n  r.registrado_em = data(caso.registrado_em);\n  r.encaminhado_equipe_humana = true;\n}\nif (temCaso) {\n  r.situacao_fila_humana = caso.situacao;\n  r.prazo_limite_fila = data(caso.prazo_limite);\n}\nr.atualizado_em = data((temDemanda ? demanda.updatedAt : caso.updatedAt) || '');\nreturn [{ json: r }];"
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Normalizar protocolo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar protocolo": {
+      "main": [
+        [
+          {
+            "node": "Buscar em demandas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar em demandas": {
+      "main": [
+        [
+          {
+            "node": "Buscar em escalonamentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar em escalonamentos": {
+      "main": [
+        [
+          {
+            "node": "Montar resposta sem dados pessoais",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": false,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "quePBuLFC3Jfpznw",
+    "timezone": "America/Cuiaba",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}
