@@ -1,0 +1,36 @@
+# Segredos e credenciais (nunca versionar)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+credentials*.json
+**/credenciais*.json
+.claude/settings.local.json
+
+# Dumps e dados da instância n8n
+.n8n/
+n8n-data/
+*.sqlite
+*.sqlite3
+database.sqlite*
+config
+backup/
+dumps/
+
+# Arquivos locais de trabalho e caches
+.venv/
+__pycache__/
+*.pyc
+.cache/
+.DS_Store
+tmp/
+scratch/
+*.log
+
+# Saídas brutas que podem conter segredos ou dados de execução completos
+validacao/brutos/
+validacao/acervo/exemplos/dados/resultado_envio.json
+
+# O ZIP é gerado ao final e entregue à parte
+desafio-02-entrega.zip
