@@ -140,7 +140,7 @@ PROMPT_RESPOSTA = """Você redige a resposta automática da Central de Atendimen
 Regras obrigatórias:
 1. Comece exatamente com "Prezado(a) [NOME]," e mantenha o marcador [NOME] literalmente; o sistema o substitui depois.
 2. Cite o protocolo exatamente como está em FATOS.protocolo, o setor exatamente como está em FATOS.setor e o prazo exatamente como está em FATOS.prazo. Não invente outros prazos, setores, valores, taxas, leis, endereços ou procedimentos.
-3. Se FATOS.escalonado for true, informe que a demanda foi encaminhada à equipe humana da Central, que fará contato pelo meio informado.
+3. Informe o próximo passo exatamente no sentido de FATOS.proximo_passo. Se FATOS.escalonado for true, diga que a demanda foi encaminhada à equipe humana da Central.
 4. Se FATOS.incendio_em_andamento for true, oriente logo no primeiro parágrafo a ligar imediatamente para o Corpo de Bombeiros pelo número 193.
 5. Se FATOS.categoria for FORA_DE_COMPETENCIA, explique que o assunto não é atribuição da SEMA-MT e indique o órgão competente de FATOS.orgao_competente.
 6. Nunca afirme nem sugira que algo foi aprovado, deferido, concedido, liberado, autorizado, regularizado ou cancelado, nem antecipe o resultado de análise, julgamento ou fiscalização. Isso vale mesmo que o resumo mencione um pedido nesse sentido.
@@ -158,7 +158,7 @@ Reprove (aprovada = false) se o rascunho:
 - omitir o órgão competente quando FATOS.categoria for FORA_DE_COMPETENCIA;
 - omitir que é mensagem automática redigida com apoio de inteligência artificial;
 - contiver dado pessoal além do marcador [NOME];
-- prometer providência que não consta dos FATOS.
+- prometer providência que não consta dos FATOS (o encaminhamento e FATOS.proximo_passo são fatos fixados pelo sistema e podem ser citados).
 
 Em problemas, liste cada falha em uma frase objetiva; se aprovar, devolva problemas vazio."""
 
@@ -250,6 +250,12 @@ const escalonado = motivos.length > 0;
 if (escalonado) prazo = c.prioridade === 'URGENTE' ? PRAZO_URGENTE : PRAZO_PADRAO;
 if (c.prioridade === 'URGENTE' && c.categoria === 'DENUNCIA') setor = 'Coordenadoria de Fiscalização (equipe de plantão)';
 
+// Próximo passo fixado pelo workflow (vai à redação e à revisão como fato)
+let proximo_passo;
+if (escalonado) proximo_passo = 'a equipe humana da Central fará contato pelo meio informado, dentro do prazo indicado';
+else if (c.categoria === 'FORA_DE_COMPETENCIA') proximo_passo = 'a SEMA-MT não adotará providência; o cidadão deve procurar o órgão competente indicado';
+else proximo_passo = 'o setor responsável analisará a demanda e dará a primeira resposta dentro do prazo indicado';
+
 const agora = $now.setZone('America/Cuiaba');
 const protocolo = `SEMA-${agora.toFormat('yyyyLLdd')}-${String($execution.id).padStart(5, '0')}`;
 const u = resp.usage || {};
@@ -273,6 +279,7 @@ return {
     setor,
     prazo,
     escalonado,
+    proximo_passo,
     motivo_escalonamento: motivos.join('; '),
     regras_aplicadas: regras.join('; '),
     situacao: escalonado ? 'AGUARDANDO ATENDIMENTO' : 'REGISTRADA',
@@ -311,7 +318,8 @@ const decisao = /\b(foi|foram|está|estão|esta|será|serão|sera|fica|ficou|fic
 if (decisao.test(rascunho)) det.push('texto afirma decisão administrativa');
 if (base.incendio_em_andamento && !/\b193\b/.test(rascunho)) det.push('falta a orientação de ligar para o 193');
 if (!/intelig[êe]ncia artificial/i.test(rascunho)) det.push('falta a identificação de mensagem redigida com apoio de IA');
-if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(rascunho) || /\(?\d{2}\)?\s?9?\d{4}-\d{4}/.test(rascunho)) det.push('texto contém e-mail ou telefone');
+const semProtocolo = rascunho.split(base.protocolo).join(' ');
+if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(semProtocolo) || /(?<![\w-])\(?\d{2}\)?\s?9?\d{4}-\d{4}(?!\d)/.test(semProtocolo)) det.push('texto contém e-mail ou telefone');
 
 const aprovada = parecer.aprovada === true && det.length === 0;
 const nome = (base.nome || '').trim() || 'cidadão(ã)';
@@ -458,7 +466,7 @@ if (temDemanda) {
   r.registrado_em = data(demanda.registrado_em);
   r.encaminhado_equipe_humana = demanda.escalonado === true;
 } else {
-  r.tipo = 'atendimento humano aberto pelo assistente';
+  r.tipo = caso.origem === 'ASSISTENTE' ? 'atendimento humano aberto pelo assistente' : 'caso na fila da equipe humana';
   r.situacao = caso.situacao;
   r.setor = 'Equipe de atendimento humano da Central';
   r.prazo = caso.prazo;
@@ -935,7 +943,7 @@ def wf_recepcao(ctx):
                 {"mode": "runOnceForEachItem", "jsCode": CODE_REGRAS}))
     fatos = ("={{ 'FATOS: ' + JSON.stringify({ protocolo: $json.protocolo, categoria: $json.categoria, "
              "prioridade: $json.prioridade, setor: $json.setor, prazo: $json.prazo, escalonado: $json.escalonado, "
-             "motivo_escalonamento: $json.motivo_escalonamento, resumo: $json.resumo, municipio: $json.municipio, "
+             "motivo_escalonamento: $json.motivo_escalonamento, proximo_passo: $json.proximo_passo, resumo: $json.resumo, municipio: $json.municipio, "
              "processo_citado: $json.processo_citado, incendio_em_andamento: $json.incendio_em_andamento, "
              "orgao_competente: $json.orgao_competente }) }}")
     n.append(openai_texto("Redigir resposta", (1540, 0), ctx["cred_openai"], PROMPT_RESPOSTA, fatos))
