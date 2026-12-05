@@ -1,0 +1,29 @@
+[
+  {
+    "roteiro": 0,
+    "titulo": "Base após reinício",
+    "sessao": "pos-reinicio-1",
+    "mensagens": [
+      "Quais são os usos de água dispensados de outorga?"
+    ],
+    "turnos": [
+      {
+        "cidadao": "Quais são os usos de água dispensados de outorga?",
+        "assistente": "A base da Central informa que são dispensados de outorga alguns usos considerados insignificantes, como:\n\n- Poço para consumo doméstico de uma residência.\n- Irrigação de horta familiar.\n\nMesmo dispensados, esses usos devem ser registrados gratuitamente no cadastro de usuários de recursos hídricos. A perfuração do poço deve ser feita por empresa habilitada.",
+        "http": 200,
+        "tempo_resposta_s": 4.37,
+        "execucao": "75",
+        "status": "success",
+        "duracao_execucao_s": 4.13,
+        "ferramentas": [
+          "consultar_base_sema"
+        ],
+        "chamadas_modelo": 2,
+        "tokens_entrada": 2244,
+        "tokens_saida": 75,
+        "tokens_total": 2319,
+        "tokens_estimados_pelo_n8n": true
+      }
+    ]
+  }
+]

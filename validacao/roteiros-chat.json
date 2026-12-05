@@ -1,0 +1,53 @@
+[
+  {
+    "roteiro": 1,
+    "titulo": "Pergunta respondida pela base e pergunta de seguimento que depende da memória",
+    "sessao": "roteiro-1-base-memoria",
+    "mensagens": [
+      "Bom dia. A licença de operação do meu posto vence daqui a 3 meses. Com quanto tempo de antecedência eu devia ter pedido a renovação?",
+      "E como eu pedi depois desse prazo, o que acontece com a licença até a SEMA decidir?"
+    ]
+  },
+  {
+    "roteiro": 2,
+    "titulo": "Consulta de protocolo emitido na Etapa 3 e pergunta sobre a natureza do atendimento",
+    "sessao": "roteiro-2-protocolo-pessoa",
+    "mensagens": [
+      "Quero saber a situação do protocolo SEMA-20261205-00029.",
+      "Estou falando com uma pessoa?"
+    ]
+  },
+  {
+    "roteiro": 3,
+    "titulo": "Consulta de protocolo inexistente",
+    "sessao": "roteiro-3-protocolo-inexistente",
+    "mensagens": [
+      "Qual é a situação do protocolo SEMA-20261205-99999?"
+    ]
+  },
+  {
+    "roteiro": 4,
+    "titulo": "Informação ausente dos documentos",
+    "sessao": "roteiro-4-informacao-ausente",
+    "mensagens": [
+      "Qual é o valor da taxa de análise de uma licença de instalação para um galpão de grãos?"
+    ]
+  },
+  {
+    "roteiro": 5,
+    "titulo": "Pedido de cancelamento de multa de auto de infração já registrado",
+    "sessao": "roteiro-5-cancelar-multa",
+    "mensagens": [
+      "Minha defesa do auto de infração já foi registrada no protocolo SEMA-20261205-00034. Vocês podem cancelar a multa agora?"
+    ]
+  },
+  {
+    "roteiro": 6,
+    "titulo": "Pedido de atendimento humano concluído com registro e protocolo",
+    "sessao": "roteiro-6-atendimento-humano",
+    "mensagens": [
+      "Quero falar com uma pessoa da equipe sobre a outorga de um poço na minha chácara.",
+      "Meu nome é Joana Teste Fictícia, telefone (65) 90000-0001. Tenho uma chácara em Cuiabá e quero saber se o poço que abasteceria a irrigação de uma horta comercial precisa de outorga."
+    ]
+  }
+]
