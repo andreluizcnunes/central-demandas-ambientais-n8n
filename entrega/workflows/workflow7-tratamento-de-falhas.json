@@ -1,0 +1,141 @@
+{
+  "id": "quePBuLFC3Jfpznw",
+  "name": "Desafio 02 - 7 Tratamento de falhas",
+  "active": true,
+  "nodes": [
+    {
+      "id": "9dee9dce-29a7-4ae6-8990-677de7712e1c",
+      "name": "Falha em workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "df40d5d0-fb75-4715-ba42-32c800b888c3",
+      "name": "Descrever falha",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c51e2c96-6067-43c4-adf6-220e85cd548c",
+              "name": "workflow",
+              "value": "={{ $json.workflow.name }}",
+              "type": "string"
+            },
+            {
+              "id": "2e6e81bb-14ab-4a23-835e-6a00b94731f9",
+              "name": "workflow_id",
+              "value": "={{ $json.workflow.id }}",
+              "type": "string"
+            },
+            {
+              "id": "ecdba2e8-203e-4197-947d-98213accb333",
+              "name": "no",
+              "value": "={{ $json.execution?.lastNodeExecuted ?? $json.trigger?.error?.node?.name ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "3bda00be-36ad-489c-b218-c4b34abfb317",
+              "name": "mensagem",
+              "value": "={{ ($json.execution?.error?.message ?? $json.trigger?.error?.message ?? '') + ($json.execution?.error?.description ? ' - ' + $json.execution.error.description : '') }}",
+              "type": "string"
+            },
+            {
+              "id": "55d30b19-8eca-4981-8efc-70bb316850db",
+              "name": "execucao_id",
+              "value": "={{ $json.execution?.id ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "152e8adb-007e-433b-80c2-8881618b13ed",
+              "name": "execucao_url",
+              "value": "={{ $json.execution?.url ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "3551bedf-6173-49a7-8354-64c034ec63f1",
+              "name": "modo",
+              "value": "={{ $json.execution?.mode ?? $json.trigger?.mode ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "3ab7ce29-b568-4a07-878d-4a764062bcfc",
+              "name": "ocorrido_em",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "540ed7af-95a4-4c2e-b257-c00d5ea7b3b1",
+      "name": "Registrar falha",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "falhas"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Falha em workflow": {
+      "main": [
+        [
+          {
+            "node": "Descrever falha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descrever falha": {
+      "main": [
+        [
+          {
+            "node": "Registrar falha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": false,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/Cuiaba",
+    "executionOrder": "v1"
+  }
+}
