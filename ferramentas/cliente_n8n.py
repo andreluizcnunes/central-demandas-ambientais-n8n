@@ -15,6 +15,7 @@ Uso:
     python ferramentas/cliente_n8n.py execucoes <id_workflow> [limite]
     python ferramentas/cliente_n8n.py linhas <tabela> [limite]
     python ferramentas/cliente_n8n.py contar
+    python ferramentas/cliente_n8n.py protocolo <id_externo>
 """
 import json
 import os
@@ -123,9 +124,17 @@ def contar() -> None:
         print(f"{nome:16} {n:4} linhas")
 
 
+def protocolo(id_externo: str) -> None:
+    """Mostra o protocolo que esta instância deu a uma demanda (os números mudam a cada instância)."""
+    achados = [d["protocolo"] for d in _todos(f"/data-tables/{tabelas()['demandas']}/rows") if d["id_externo"] == id_externo]
+    if not achados:
+        sys.exit(f"id_externo não encontrado em demandas: {id_externo}")
+    print(achados[0])
+
+
 if __name__ == "__main__":
     operacoes = {"listar": listar, "exportar-todos": exportar_todos, "execucoes": execucoes,
-                 "linhas": linhas, "contar": contar}
+                 "linhas": linhas, "contar": contar, "protocolo": protocolo}
     if len(sys.argv) < 2 or sys.argv[1] not in operacoes:
         print(__doc__)
         sys.exit(1)

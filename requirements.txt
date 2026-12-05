@@ -1,0 +1,5 @@
+# Desafio 02 - dependências dos scripts Python (ferramentas/ e validacao/acervo/exemplos/)
+httpx==0.29.0
+python-dotenv==1.2.4
+# Opcional, só para ferramentas/capturar_telas.py (depois: python -m playwright install chromium)
+# playwright==1.65.3

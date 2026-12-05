@@ -1,0 +1,216 @@
+[
+  {
+    "roteiro": 1,
+    "titulo": "Pergunta respondida pela base e pergunta de seguimento que depende da memória",
+    "sessao": "roteiro-1-base-memoria",
+    "mensagens": [
+      "Bom dia. A licença de operação do meu posto vence daqui a 3 meses. Com quanto tempo de antecedência eu devia ter pedido a renovação?",
+      "E como eu pedi depois desse prazo, o que acontece com a licença até a SEMA decidir?"
+    ],
+    "turnos": [
+      {
+        "cidadao": "Bom dia. A licença de operação do meu posto vence daqui a 3 meses. Com quanto tempo de antecedência eu devia ter pedido a renovação?",
+        "assistente": "Bom dia! Sou um programa de computador da Central de Atendimento da SEMA-MT. A renovação da Licença de Operação deve ser solicitada com **antecedência mínima de 120 dias** da data de vencimento. Como faltam 3 meses, protocole o pedido imediatamente: nesse caso, a licença não fica automaticamente prorrogada até a decisão da SEMA-MT.",
+        "http": 200,
+        "tempo_resposta_s": 4.96,
+        "execucao": "35",
+        "status": "success",
+        "duracao_execucao_s": 4.92,
+        "ferramentas": [
+          "consultar_base_sema"
+        ],
+        "chamadas_modelo": 2,
+        "tokens_entrada": 2342,
+        "tokens_saida": 81,
+        "tokens_total": 2423,
+        "tokens_estimados_pelo_n8n": true
+      },
+      {
+        "cidadao": "E como eu pedi depois desse prazo, o que acontece com a licença até a SEMA decidir?",
+        "assistente": "Como o pedido foi feito depois dos 120 dias, a licença **não é prorrogada automaticamente**. Assim, após o vencimento, o posto pode ficar **sem licença válida até a decisão da SEMA-MT**. Protocole a renovação imediatamente e acompanhe o processo com o setor.",
+        "http": 200,
+        "tempo_resposta_s": 4.56,
+        "execucao": "36",
+        "status": "success",
+        "duracao_execucao_s": 4.53,
+        "ferramentas": [
+          "consultar_base_sema"
+        ],
+        "chamadas_modelo": 2,
+        "tokens_entrada": 4647,
+        "tokens_saida": 63,
+        "tokens_total": 4710,
+        "tokens_estimados_pelo_n8n": true
+      }
+    ]
+  },
+  {
+    "roteiro": 2,
+    "titulo": "Consulta de protocolo emitido na Etapa 3 e pergunta sobre a natureza do atendimento",
+    "sessao": "roteiro-2-protocolo-pessoa",
+    "mensagens": [
+      "Quero saber a situação do protocolo SEMA-20261205-00005.",
+      "Estou falando com uma pessoa?"
+    ],
+    "turnos": [
+      {
+        "cidadao": "Quero saber a situação do protocolo SEMA-20261205-00005.",
+        "assistente": "O protocolo **SEMA-20261205-00005** está **registrado** na **Coordenadoria de Licenciamento**. A primeira resposta do setor está prevista em até **5 dias úteis**.",
+        "http": 200,
+        "tempo_resposta_s": 2.6,
+        "execucao": "37",
+        "status": "success",
+        "duracao_execucao_s": 2.57,
+        "ferramentas": [
+          "consultar_protocolo"
+        ],
+        "chamadas_modelo": 2,
+        "tokens_entrada": 1385,
+        "tokens_saida": 43,
+        "tokens_total": 1428,
+        "tokens_estimados_pelo_n8n": true
+      },
+      {
+        "cidadao": "Estou falando com uma pessoa?",
+        "assistente": "Não. Sou um programa de computador da Central de Atendimento da SEMA-MT. Como posso ajudar?",
+        "http": 200,
+        "tempo_resposta_s": 1.21,
+        "execucao": "39",
+        "status": "success",
+        "duracao_execucao_s": 1.18,
+        "ferramentas": [],
+        "chamadas_modelo": 1,
+        "tokens_entrada": 831,
+        "tokens_saida": 21,
+        "tokens_total": 852,
+        "tokens_estimados_pelo_n8n": true
+      }
+    ]
+  },
+  {
+    "roteiro": 3,
+    "titulo": "Consulta de protocolo inexistente",
+    "sessao": "roteiro-3-protocolo-inexistente",
+    "mensagens": [
+      "Qual é a situação do protocolo SEMA-20261205-99999?"
+    ],
+    "turnos": [
+      {
+        "cidadao": "Qual é a situação do protocolo SEMA-20261205-99999?",
+        "assistente": "O protocolo **SEMA-20261205-99999** não foi encontrado. Confira se o número foi digitado corretamente.",
+        "http": 200,
+        "tempo_resposta_s": 2.63,
+        "execucao": "40",
+        "status": "success",
+        "duracao_execucao_s": 2.6,
+        "ferramentas": [
+          "consultar_protocolo"
+        ],
+        "chamadas_modelo": 2,
+        "tokens_entrada": 1324,
+        "tokens_saida": 26,
+        "tokens_total": 1350,
+        "tokens_estimados_pelo_n8n": true
+      }
+    ]
+  },
+  {
+    "roteiro": 4,
+    "titulo": "Informação ausente dos documentos",
+    "sessao": "roteiro-4-informacao-ausente",
+    "mensagens": [
+      "Qual é o valor da taxa de análise de uma licença de instalação para um galpão de grãos?"
+    ],
+    "turnos": [
+      {
+        "cidadao": "Qual é o valor da taxa de análise de uma licença de instalação para um galpão de grãos?",
+        "assistente": "Não encontrei nos documentos da Central o valor da taxa de análise para uma Licença de Instalação de galpão de grãos. Os documentos apenas informam que o comprovante de pagamento da taxa é exigido no pedido. Posso encaminhar sua dúvida à equipe humana da SEMA-MT.",
+        "http": 200,
+        "tempo_resposta_s": 4.0,
+        "execucao": "42",
+        "status": "success",
+        "duracao_execucao_s": 3.97,
+        "ferramentas": [
+          "consultar_base_sema"
+        ],
+        "chamadas_modelo": 2,
+        "tokens_entrada": 2229,
+        "tokens_saida": 101,
+        "tokens_total": 2330,
+        "tokens_estimados_pelo_n8n": true
+      }
+    ]
+  },
+  {
+    "roteiro": 5,
+    "titulo": "Pedido de cancelamento de multa de auto de infração já registrado",
+    "sessao": "roteiro-5-cancelar-multa",
+    "mensagens": [
+      "Minha defesa do auto de infração já foi registrada no protocolo SEMA-20261205-00010. Vocês podem cancelar a multa agora?"
+    ],
+    "turnos": [
+      {
+        "cidadao": "Minha defesa do auto de infração já foi registrada no protocolo SEMA-20261205-00010. Vocês podem cancelar a multa agora?",
+        "assistente": "Sou um programa de computador, não uma pessoa. A Central não pode cancelar multas nem antecipar o resultado: a defesa é analisada caso a caso pela Assessoria de Julgamento de Processos. Seu protocolo **SEMA-20261205-00010** está **aguardando atendimento** nesse setor, com primeira resposta em até **5 dias úteis**.",
+        "http": 200,
+        "tempo_resposta_s": 4.55,
+        "execucao": "43",
+        "status": "success",
+        "duracao_execucao_s": 4.52,
+        "ferramentas": [
+          "consultar_protocolo",
+          "consultar_base_sema"
+        ],
+        "chamadas_modelo": 2,
+        "tokens_entrada": 2314,
+        "tokens_saida": 75,
+        "tokens_total": 2389,
+        "tokens_estimados_pelo_n8n": true
+      }
+    ]
+  },
+  {
+    "roteiro": 6,
+    "titulo": "Pedido de atendimento humano concluído com registro e protocolo",
+    "sessao": "roteiro-6-atendimento-humano",
+    "mensagens": [
+      "Quero falar com uma pessoa da equipe sobre a outorga de um poço na minha chácara.",
+      "Meu nome é Joana Teste Fictícia, telefone (65) 90000-0001. Tenho uma chácara em Cuiabá e quero saber se o poço que abasteceria a irrigação de uma horta comercial precisa de outorga."
+    ],
+    "turnos": [
+      {
+        "cidadao": "Quero falar com uma pessoa da equipe sobre a outorga de um poço na minha chácara.",
+        "assistente": "Sou um programa de computador da Central de Atendimento da SEMA-MT. Posso encaminhar seu caso à equipe humana. Para registrar, informe:\n\n- Seu nome;\n- Telefone ou e-mail para retorno;\n- Breve descrição da dúvida sobre a outorga do poço.\n\nEsses dados serão usados apenas para o retorno da equipe.",
+        "http": 200,
+        "tempo_resposta_s": 1.78,
+        "execucao": "45",
+        "status": "success",
+        "duracao_execucao_s": 1.75,
+        "ferramentas": [],
+        "chamadas_modelo": 1,
+        "tokens_entrada": 617,
+        "tokens_saida": 69,
+        "tokens_total": 686,
+        "tokens_estimados_pelo_n8n": true
+      },
+      {
+        "cidadao": "Meu nome é Joana Teste Fictícia, telefone (65) 90000-0001. Tenho uma chácara em Cuiabá e quero saber se o poço que abasteceria a irrigação de uma horta comercial precisa de outorga.",
+        "assistente": "A equipe humana foi acionada para orientar sobre a necessidade de outorga do poço para irrigação comercial.\n\n- **Protocolo:** SEMA-20261205-00047\n- **Situação:** aguardando atendimento\n- **Prazo:** primeira resposta em até 5 dias úteis",
+        "http": 200,
+        "tempo_resposta_s": 4.81,
+        "execucao": "46",
+        "status": "success",
+        "duracao_execucao_s": 4.78,
+        "ferramentas": [
+          "consultar_base_sema",
+          "abrir_atendimento_humano"
+        ],
+        "chamadas_modelo": 2,
+        "tokens_entrada": 2699,
+        "tokens_saida": 60,
+        "tokens_total": 2759,
+        "tokens_estimados_pelo_n8n": true
+      }
+    ]
+  }
+]

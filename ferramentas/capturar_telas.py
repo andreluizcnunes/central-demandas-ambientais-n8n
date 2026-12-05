@@ -23,10 +23,12 @@ from playwright.sync_api import sync_playwright
 RAIZ = Path(__file__).resolve().parents[1]
 load_dotenv(RAIZ / ".env")
 BASE = os.environ.get("N8N_URL", "http://127.0.0.1:5678")
-RECEPCAO = "gQBWzgBwnRQP8Mfe"
+sys.path.insert(0, str(RAIZ / "ferramentas"))
+import cliente_n8n as api  # noqa: E402  (o ID da recepção é lido pelo nome, em qualquer instância)
 
 
 def main(saida: str, execucao: str, arquivo: str | None = None) -> None:
+    recepcao = next(w["id"] for w in api.workflows() if w["name"] == "Desafio 02 - 1 Recepção de demandas")
     pasta = Path(saida)
     pasta.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
@@ -59,11 +61,22 @@ def main(saida: str, execucao: str, arquivo: str | None = None) -> None:
             pag.screenshot(path=str(pasta / "01-lista-executions.png"))
 
         # 2. Execução real da recepção aberta
-        pag.goto(f"{BASE}/workflow/{RECEPCAO}/executions/{execucao}")
-        pag.wait_for_timeout(6000)
+        pag.goto(f"{BASE}/workflow/{recepcao}/executions/{execucao}")
+        pag.wait_for_url(f"**/workflow/{recepcao}/executions/{execucao}", timeout=30000)
+        pag.wait_for_load_state("networkidle")
+        pag.wait_for_timeout(4000)
         fechar_questionario()
-        pag.mouse.click(1000, 780)
+        if pag.get_by_text("Production Checklist").count():  # painel de instância nova; fechá-lo é opcional
+            try:
+                caixa = pag.locator("div", has=pag.get_by_text("Production Checklist", exact=True)).last
+                caixa.locator("button, [role=button], svg").first.click(timeout=3000)
+                pag.wait_for_timeout(800)
+            except Exception:
+                pass
+        pag.mouse.click(1000, 780)  # área vazia do canvas, só depois de a execução carregar
         pag.keyboard.press("1")  # atalho Zoom to Fit do canvas
+        if f"/workflow/{recepcao}/executions/{execucao}" not in pag.url:
+            raise SystemExit(f"a página saiu da execução pedida: {pag.url}")
         pag.wait_for_timeout(1500)
         pag.screenshot(path=str(pasta / (arquivo or "02-execucao-recepcao.png")))
         if arquivo:  # captura avulsa de uma execução

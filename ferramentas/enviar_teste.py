@@ -10,7 +10,10 @@ Com --simultaneos N, envia N cópias da mesma demanda ao mesmo tempo (teste de r
 Depois dos envios, lista as últimas execuções da recepção e do escalonamento, indicando se a
 execução da recepção passou por algum nó de modelo.
 
+O arquivo pode ter uma demanda (objeto) ou várias (lista).
+
 Uso:
+    python ferramentas/enviar_teste.py validacao/demanda-teste-falha.json FALHA-2026-0001
     python ferramentas/enviar_teste.py validacao/demandas-teste-retomada.json FALHA-2026-0002
     python ferramentas/enviar_teste.py validacao/demandas-teste-retomada.json FALHA-2026-0004 --simultaneos 2
     python ferramentas/enviar_teste.py validacao/demandas-teste-retomada.json FALHA-2026-0002 --somente-contar
@@ -94,7 +97,8 @@ def main() -> None:
     p.add_argument("--simultaneos", type=int, default=1)
     p.add_argument("--somente-contar", action="store_true")
     a = p.parse_args()
-    demanda = next(d for d in json.loads(Path(a.arquivo).read_text(encoding="utf-8")) if d["id_externo"] == a.id_externo)
+    dados = json.loads(Path(a.arquivo).read_text(encoding="utf-8"))
+    demanda = next(d for d in (dados if isinstance(dados, list) else [dados]) if d["id_externo"] == a.id_externo)
     antes = estado(a.id_externo)
     print("ANTES ", json.dumps(antes, ensure_ascii=False))
     if a.somente_contar:
