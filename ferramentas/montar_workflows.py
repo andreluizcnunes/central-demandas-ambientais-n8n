@@ -439,6 +439,37 @@ return {
   },
 };"""
 
+CODE_CASO_UNICO = r"""// Garante um único caso por chave, mesmo com chamadas simultâneas (Run Once for All Items).
+// A busca antes do Insert evita a maioria dos reenvios; quando duas execuções passam juntas pela busca,
+// ambas gravam. Por isso cada execução relê todas as linhas da chave depois de gravar e mantém só a
+// mais antiga (menor id). O nó seguinte remove as demais; as execuções convergem para o mesmo caso.
+const linhas = $input.all().map((i) => i.json).filter((l) => l && l.id !== undefined && l.id !== null);
+const inserida = $('Registrar na fila humana').first().json;
+if (!linhas.length) throw new Error('Caso não encontrado na fila logo após o registro (chave ' + $('Preparar caso').first().json.chave + ')');
+linhas.sort((a, b) => Number(a.id) - Number(b.id));
+const manter = linhas[0];
+return [{
+  json: {
+    chave: manter.chave,
+    manter_id: manter.id,
+    protocolo: manter.protocolo,
+    prazo: manter.prazo,
+    situacao: manter.situacao,
+    novo: Number(manter.id) === Number(inserida.id),
+    linhas_da_chave: linhas.length,
+  },
+}];"""
+
+CODE_CONFIRMAR_FILA = r"""// Retomada do encaminhamento: confirma que o caso devolvido pelo sub-workflow pertence ao
+// protocolo original. Se não pertencer, a execução falha (Error workflow) e a demanda continua
+// recuperável pelo próximo reenvio. Modo: Run Once for All Items.
+const demanda = $('Buscar id_externo').first().json;
+const caso = $input.first().json;
+if (!caso || caso.protocolo !== demanda.protocolo) {
+  throw new Error(`Retomada do encaminhamento não confirmada para ${demanda.protocolo}: o sub-workflow devolveu ${caso && caso.protocolo}`);
+}
+return [{ json: { protocolo: caso.protocolo, situacao_fila: caso.situacao, caso_novo: caso.novo === true } }];"""
+
 CODE_CONSULTA_NORMALIZAR = r"""// Normaliza o protocolo pedido. Modo: Run Once for Each Item.
 const bruto = String($json.protocolo ?? '').toUpperCase();
 const achado = bruto.match(/SEMA-\d{8}-\d{5,}/);
@@ -729,30 +760,67 @@ def wf_escalonamento(ctx):
             ["chave", "protocolo", "origem", "prioridade", "motivo", "resumo", "nome", "contato", "sessao",
              "situacao", "prazo", "prazo_limite", "registrado_em", "execucao_id"]
         ]}, "options": {}}))
-    n.append(no("Registrar na fila humana", "n8n-nodes-base.dataTable", 1.1, (1120, 120), {
+    n.append(no("Registrar na fila humana", "n8n-nodes-base.dataTable", 1.1, (1340, 120), {
         "resource": "row", "operation": "insert", "dataTableId": tabela_por_nome("escalonamentos"),
         "columns": {"mappingMode": "autoMapInputData", "value": {}, "matchingColumns": [], "schema": []},
         "options": {}}))
-    n.append(no("Avisar equipe (Gmail)", "n8n-nodes-base.gmail", 2.1, (1340, 120), {
+    # Caso único por chave, inclusive com chamadas simultâneas: relê a chave e remove as linhas mais novas
+    n.append(no("Reler casos da chave", "n8n-nodes-base.dataTable", 1.1, (1560, 120), {
+        "resource": "row", "operation": "get", "dataTableId": tabela_por_nome("escalonamentos"),
+        "matchType": "allConditions",
+        "filters": {"conditions": [{"keyName": "chave", "condition": "eq",
+                                    "keyValue": "={{ $('Preparar caso').first().json.chave }}"}]},
+        "returnAll": True}, alwaysOutputData=True, executeOnce=True))
+    n.append(no("Manter caso mais antigo", "n8n-nodes-base.code", 2, (1780, 120),
+                {"mode": "runOnceForAllItems", "jsCode": CODE_CASO_UNICO}))
+    n.append(no("Remover casos repetidos", "n8n-nodes-base.dataTable", 1.1, (2000, 120), {
+        "resource": "row", "operation": "deleteRows", "dataTableId": tabela_por_nome("escalonamentos"),
+        "matchType": "allConditions",
+        "filters": {"conditions": [
+            {"keyName": "chave", "condition": "eq", "keyValue": "={{ $json.chave }}"},
+            {"keyName": "id", "condition": "gt", "keyValue": "={{ $json.manter_id }}"}]},
+        "options": {}}, alwaysOutputData=True, executeOnce=True))
+    n.append(no("Caso novo?", "n8n-nodes-base.if", 2.2, (2220, 120),
+                if_params([cond("={{ $('Manter caso mais antigo').first().json.novo }}", "true", "boolean")])))
+    n.append(no("Avisar equipe (Gmail)", "n8n-nodes-base.gmail", 2.1, (2440, 40), {
         "resource": "message", "operation": "send", "sendTo": "central.atendimento@sema.exemplo.gov.br",
-        "subject": "=[Central] {{ $json.prioridade }} - {{ $json.protocolo }}", "emailType": "text",
-        "message": "=Novo caso na fila humana.\nProtocolo: {{ $json.protocolo }}\nOrigem: {{ $json.origem }}\nPrioridade: {{ $json.prioridade }}\nMotivo: {{ $json.motivo }}\nPrazo: {{ $json.prazo }}\n\nConsulte a Data table escalonamentos para o contato.",
+        "subject": "=[Central] {{ $('Preparar caso').first().json.prioridade }} - {{ $('Manter caso mais antigo').first().json.protocolo }}",
+        "emailType": "text",
+        "message": "=Novo caso na fila humana.\nProtocolo: {{ $('Manter caso mais antigo').first().json.protocolo }}\nOrigem: {{ $('Preparar caso').first().json.origem }}\nPrioridade: {{ $('Preparar caso').first().json.prioridade }}\nMotivo: {{ $('Preparar caso').first().json.motivo }}\nPrazo: {{ $('Manter caso mais antigo').first().json.prazo }}\n\nConsulte a Data table escalonamentos para o contato.",
         "options": {"appendAttribution": False}}, disabled=True, webhookId=nid()))
-    n.append(no("Resposta ao chamador", "n8n-nodes-base.set", 3.4, (1560, 120), {
+    m = "$('Manter caso mais antigo').first().json"
+    n.append(no("Resposta ao chamador", "n8n-nodes-base.set", 3.4, (2660, 120), {
         "assignments": {"assignments": [
-            campo("protocolo", "={{ $('Preparar caso').item.json.protocolo }}"),
-            campo("prazo", "={{ $('Preparar caso').item.json.prazo }}"),
-            campo("situacao", "={{ $('Preparar caso').item.json.situacao }}"),
-            campo("novo", "={{ true }}", "boolean"),
-            campo("mensagem", "Caso registrado na fila da equipe humana."),
+            campo("protocolo", f"={{{{ {m}.protocolo }}}}"),
+            campo("prazo", f"={{{{ {m}.prazo }}}}"),
+            campo("situacao", f"={{{{ {m}.situacao }}}}"),
+            campo("novo", f"={{{{ {m}.novo }}}}", "boolean"),
+            campo("mensagem", f"={{{{ {m}.novo ? 'Caso registrado na fila da equipe humana.' : 'Caso já estava na fila humana; o registro repetido desta chamada foi removido.' }}}}"),
         ]}, "options": {}}))
     liga(c, "When Executed by Another Workflow", "Preparar caso")
-    liga(c, "Preparar caso", "Caso já registrado?")
-    liga(c, "Caso já registrado?", "Reenvio?")
-    liga(c, "Reenvio?", "Devolver caso existente", 0)
-    liga(c, "Reenvio?", "Montar registro", 1)
-    liga(c, "Montar registro", "Registrar na fila humana")
-    liga(c, "Registrar na fila humana", "Avisar equipe (Gmail)")
+    if ctx.get("sem_busca_previa"):
+        # Somente para o teste da Etapa 7: toda chamada grava, e só a releitura garante o caso único
+        liga(c, "Preparar caso", "Montar registro")
+    else:
+        liga(c, "Preparar caso", "Caso já registrado?")
+        liga(c, "Caso já registrado?", "Reenvio?")
+        liga(c, "Reenvio?", "Devolver caso existente", 0)
+        liga(c, "Reenvio?", "Montar registro", 1)
+    if ctx.get("falha_escalonamento"):
+        # Somente para o teste da Etapa 7: falha controlada antes de gravar na fila
+        n.append(no("TESTE - falha antes da fila", "n8n-nodes-base.stopAndError", 1, (1120, 240), {
+            "errorType": "errorMessage",
+            "errorMessage": "TESTE DE FALHA: escalonamento interrompido antes de gravar na fila humana"}))
+        liga(c, "Montar registro", "TESTE - falha antes da fila")
+        liga(c, "TESTE - falha antes da fila", "Registrar na fila humana")
+    else:
+        liga(c, "Montar registro", "Registrar na fila humana")
+    liga(c, "Registrar na fila humana", "Reler casos da chave")
+    liga(c, "Reler casos da chave", "Manter caso mais antigo")
+    liga(c, "Manter caso mais antigo", "Remover casos repetidos")
+    liga(c, "Remover casos repetidos", "Caso novo?")
+    liga(c, "Caso novo?", "Avisar equipe (Gmail)", 0)
+    liga(c, "Caso novo?", "Resposta ao chamador", 1)
     liga(c, "Avisar equipe (Gmail)", "Resposta ao chamador")
     return n, c
 
@@ -931,9 +999,38 @@ def wf_recepcao(ctx):
         "limit": 1}, alwaysOutputData=True))
     n.append(no("Já registrada?", "n8n-nodes-base.if", 2.2, (880, -40),
                 if_params([cond("={{ $json.protocolo }}", "notEmpty")])))
-    n.append(no("Devolver duplicada", "n8n-nodes-base.respondToWebhook", 1.4, (1100, -240), {
+    # Reenvio: se a demanda exigia a fila humana e o caso não existe (escalonamento falhou depois do
+    # registro), retoma o encaminhamento com o protocolo e os dados gravados, sem chamar o modelo.
+    d = "$('Buscar id_externo').first().json"
+    n.append(no("Buscar caso na fila", "n8n-nodes-base.dataTable", 1.1, (1100, -240), {
+        "resource": "row", "operation": "get", "dataTableId": tabela_por_nome("escalonamentos"),
+        "matchType": "allConditions",
+        "filters": {"conditions": [{"keyName": "chave", "condition": "eq", "keyValue": f"={{{{ {d}.protocolo }}}}"}]},
+        "limit": 1}, alwaysOutputData=True, executeOnce=True))
+    n.append(no("Encaminhamento pendente?", "n8n-nodes-base.if", 2.2, (1320, -240), if_params([
+        cond(f"={{{{ {d}.escalonado === true }}}}", "true", "boolean"),
+        cond("={{ $json.protocolo }}", "empty"),
+    ])))
+    retomada = {
+        "protocolo": f"={{{{ {d}.protocolo }}}}", "origem": "RECEPCAO",
+        "prioridade": f"={{{{ {d}.prioridade }}}}", "motivo": f"={{{{ {d}.motivo_escalonamento }}}}",
+        "resumo": f"={{{{ {d}.resumo }}}}", "nome": f"={{{{ {d}.nome }}}}",
+        "contato": f"={{{{ [{d}.email, {d}.telefone].filter(Boolean).join(' / ') }}}}", "sessao": "",
+    }
+    n.append(no("Retomar encaminhamento", "n8n-nodes-base.executeWorkflow", 1.2, (1540, -340), {
+        "source": "database",
+        "workflowId": {"__rl": True, "value": ctx["ids"][2], "mode": "list", "cachedResultName": NOMES[2]},
+        "workflowInputs": {"mappingMode": "defineBelow", "value": retomada, "matchingColumns": [],
+                           "schema": esquema_entradas(list(retomada)), "attemptToConvertTypes": False,
+                           "convertFieldsToString": False},
+        "mode": "once", "options": {"waitForSubWorkflow": True}}))
+    n.append(no("Confirmar fila", "n8n-nodes-base.code", 2, (1760, -340),
+                {"mode": "runOnceForAllItems", "jsCode": CODE_CONFIRMAR_FILA}))
+    encaminhamento = (f"($('Retomar encaminhamento').isExecuted ? 'RETOMADO' : ({d}.escalonado === true ? "
+                      "'CONFIRMADO' : 'NAO_EXIGIDO'))")
+    n.append(no("Devolver duplicada", "n8n-nodes-base.respondToWebhook", 1.4, (1980, -240), {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ protocolo: $json.protocolo, situacao: 'DUPLICADA', resposta: 'Esta demanda já foi registrada sob o protocolo ' + $json.protocolo + '. Nenhum novo registro foi criado. Mensagem automática da Central de Atendimento da SEMA-MT.', categoria: $json.categoria, prioridade: $json.prioridade, escalonado: $json.escalonado === true, situacao_original: $json.situacao }) }}",
+        "responseBody": (f"={{{{ JSON.stringify({{ protocolo: {d}.protocolo, situacao: 'DUPLICADA', resposta: 'Esta demanda já foi registrada sob o protocolo ' + {d}.protocolo + '. Nenhum novo registro foi criado. Mensagem automática da Central de Atendimento da SEMA-MT.', categoria: {d}.categoria, prioridade: {d}.prioridade, escalonado: {d}.escalonado === true, situacao_original: {d}.situacao, encaminhamento: {encaminhamento} }}) }}}}"),
         "options": {"responseCode": 200}}))
     usuario_classif = ("=Canal: {{ $('Normalizar campos').item.json.canal }}\n"
                        "Assunto: {{ $('Normalizar campos').item.json.assunto }}\n\n"
@@ -985,7 +1082,12 @@ def wf_recepcao(ctx):
     liga(c, "Entrada válida?", "Buscar id_externo", 0)
     liga(c, "Entrada válida?", "Recusar entrada (422)", 1)
     liga(c, "Buscar id_externo", "Já registrada?")
-    liga(c, "Já registrada?", "Devolver duplicada", 0)
+    liga(c, "Já registrada?", "Buscar caso na fila", 0)
+    liga(c, "Buscar caso na fila", "Encaminhamento pendente?")
+    liga(c, "Encaminhamento pendente?", "Retomar encaminhamento", 0)
+    liga(c, "Encaminhamento pendente?", "Devolver duplicada", 1)
+    liga(c, "Retomar encaminhamento", "Confirmar fila")
+    liga(c, "Confirmar fila", "Devolver duplicada")
     liga(c, "Já registrada?", "Classificar demanda", 1)
     liga(c, "Classificar demanda", "Aplicar regras e gerar protocolo")
     liga(c, "Aplicar regras e gerar protocolo", "Redigir resposta")
@@ -1079,10 +1181,16 @@ def main():
     p.add_argument("--sem-publicar", action="store_true")
     p.add_argument("--somente", type=int, nargs="*")
     p.add_argument("--versao", default="montagem pela API")
+    p.add_argument("--falha-escalonamento", action="store_true",
+                   help="somente teste: insere no workflow 2 uma falha controlada antes de gravar na fila")
+    p.add_argument("--sem-busca-previa", action="store_true",
+                   help="somente teste: o workflow 2 grava sempre, para exercitar a remoção de casos repetidos")
     a = p.parse_args()
     garantir_tabelas()
     ctx = garantir_credenciais()
     ctx["modelo_classificacao"] = a.modelo_classificacao
+    ctx["falha_escalonamento"] = a.falha_escalonamento
+    ctx["sem_busca_previa"] = a.sem_busca_previa
     ctx["versao"] = a.versao
     ctx["ids"] = {}
     for wf in listar("/workflows"):

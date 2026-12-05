@@ -10,6 +10,8 @@ apenas dados fictícios do acervo.
 
 Uso:
     python ferramentas/capturar_telas.py <pasta_saida> <id_execucao_recepcao>
+    python ferramentas/capturar_telas.py <pasta_saida> <id_execucao_recepcao> <arquivo.png>
+        (só a execução indicada, sem refazer as demais capturas)
 """
 import os
 import sys
@@ -24,7 +26,7 @@ BASE = os.environ.get("N8N_URL", "http://127.0.0.1:5678")
 RECEPCAO = "gQBWzgBwnRQP8Mfe"
 
 
-def main(saida: str, execucao: str) -> None:
+def main(saida: str, execucao: str, arquivo: str | None = None) -> None:
     pasta = Path(saida)
     pasta.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
@@ -49,11 +51,12 @@ def main(saida: str, execucao: str) -> None:
                 pag.get_by_text("Skip", exact=True).click()  # recusa a oferta de licença; nenhum e-mail é enviado
                 pag.wait_for_timeout(1500)
 
-        # 1. Lista de Executions de todos os workflows
-        pag.goto(f"{BASE}/home/executions")
-        pag.wait_for_timeout(4000)
-        fechar_questionario()
-        pag.screenshot(path=str(pasta / "01-lista-executions.png"))
+        # 1. Lista de Executions de todos os workflows (não refeita na captura avulsa)
+        if not arquivo:
+            pag.goto(f"{BASE}/home/executions")
+            pag.wait_for_timeout(4000)
+            fechar_questionario()
+            pag.screenshot(path=str(pasta / "01-lista-executions.png"))
 
         # 2. Execução real da recepção aberta
         pag.goto(f"{BASE}/workflow/{RECEPCAO}/executions/{execucao}")
@@ -62,7 +65,10 @@ def main(saida: str, execucao: str) -> None:
         pag.mouse.click(1000, 780)
         pag.keyboard.press("1")  # atalho Zoom to Fit do canvas
         pag.wait_for_timeout(1500)
-        pag.screenshot(path=str(pasta / "02-execucao-recepcao.png"))
+        pag.screenshot(path=str(pasta / (arquivo or "02-execucao-recepcao.png")))
+        if arquivo:  # captura avulsa de uma execução
+            nav.close()
+            return
         # 2b. Mesmo execução com o nó de classificação aberto (saída completa com usage)
         try:
             alvo = pag.locator('[data-node-name="Classificar demanda"], [data-name="Classificar demanda"]').first
@@ -88,4 +94,4 @@ def main(saida: str, execucao: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:4])

@@ -4,7 +4,7 @@
   "active": true,
   "nodes": [
     {
-      "id": "470644b3-8b8a-400d-92e3-3bb6356136d1",
+      "id": "2b23ade3-4b35-4559-9e70-cfcc869fe3be",
       "name": "Receber demanda",
       "webhookId": "desafio02-demandas",
       "type": "n8n-nodes-base.webhook",
@@ -27,7 +27,7 @@
       }
     },
     {
-      "id": "5de2cbfb-3f5e-4828-a52f-522476225278",
+      "id": "85900191-c8c5-4347-b7b9-39777badb89b",
       "name": "Normalizar campos",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -39,49 +39,49 @@
         "assignments": {
           "assignments": [
             {
-              "id": "08c69b3f-91f5-4c23-8b91-75d0b7f43562",
+              "id": "6c8414be-e70c-4af7-ad1a-8db7fb615a02",
               "name": "id_externo",
               "value": "={{ String($json.body.id_externo ?? '').trim() }}",
               "type": "string"
             },
             {
-              "id": "811b37a2-0d06-49c5-a428-494cbc8b4284",
+              "id": "b8af46d6-3763-46a4-8c75-6bad0921014f",
               "name": "canal",
               "value": "={{ String($json.body.canal ?? '').trim().toLowerCase() }}",
               "type": "string"
             },
             {
-              "id": "d4a624ac-a494-43b3-9929-7fc9fc7d9eae",
+              "id": "1dcc9c03-98b5-479f-8880-0952a5b9d39a",
               "name": "nome",
               "value": "={{ String($json.body.nome ?? '').trim() }}",
               "type": "string"
             },
             {
-              "id": "fb59b1d6-56bb-4a2b-b248-9ad7f93ae615",
+              "id": "f83b8d55-cb01-4c80-9900-48a6063a07f6",
               "name": "email",
               "value": "={{ String($json.body.email ?? '').trim().toLowerCase() }}",
               "type": "string"
             },
             {
-              "id": "5ae05f44-158b-4fa2-a139-c85ed60cf3bb",
+              "id": "c64e7108-0f7b-4307-ba34-d7e6fe2b7989",
               "name": "telefone",
               "value": "={{ String($json.body.telefone ?? '').trim() }}",
               "type": "string"
             },
             {
-              "id": "495b148f-96c5-4a79-aeee-8a517d5bbb09",
+              "id": "eb3e79bf-fb79-471b-8693-03542f746ba3",
               "name": "assunto",
               "value": "={{ String($json.body.assunto ?? '').trim().slice(0, 200) }}",
               "type": "string"
             },
             {
-              "id": "e5c40558-ebfe-4145-bdf8-6f5b5a2d762a",
+              "id": "39f5419f-8dc1-403e-abd0-4fd3bc311bb2",
               "name": "texto",
               "value": "={{ String($json.body.texto ?? '').replace(/\\s+/g, ' ').trim().slice(0, 4000) }}",
               "type": "string"
             },
             {
-              "id": "4fe99eb6-38c6-4842-839f-923273ba277b",
+              "id": "aa1683f5-d147-477a-9bbe-44492c003c1b",
               "name": "recebido_em",
               "value": "={{ String($json.body.recebido_em ?? '').trim() }}",
               "type": "string"
@@ -92,7 +92,7 @@
       }
     },
     {
-      "id": "486fcbda-c4a9-407c-b77b-e77b394f055e",
+      "id": "fd237720-bf9f-499c-a3d6-f96e3a853d23",
       "name": "Entrada válida?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -110,7 +110,7 @@
           },
           "conditions": [
             {
-              "id": "29772ba3-b070-4ca6-a08d-700c2d168c98",
+              "id": "7ba75a64-f316-4eb8-939f-81b318eda5ef",
               "leftValue": "={{ $json.id_externo }}",
               "rightValue": "",
               "operator": {
@@ -120,7 +120,7 @@
               }
             },
             {
-              "id": "e65c8a13-af41-40c8-b5b9-accdb35c0223",
+              "id": "cc49f2d4-dbe9-4f74-8f3c-b44dff94fe21",
               "leftValue": "={{ $json.texto.length }}",
               "rightValue": 20,
               "operator": {
@@ -136,7 +136,7 @@
       }
     },
     {
-      "id": "807c8d78-227e-4763-9209-f5abb2835864",
+      "id": "8c715293-4135-4469-99ab-52742d35d6e1",
       "name": "Recusar entrada (422)",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
@@ -153,7 +153,7 @@
       }
     },
     {
-      "id": "ec0579f2-90b1-42cd-a9b6-8724224cb371",
+      "id": "e8c7eba3-6082-4070-911a-cee035fe4be2",
       "name": "Buscar id_externo",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
@@ -184,7 +184,7 @@
       }
     },
     {
-      "id": "91e48e1d-7ac3-45e6-a3d3-010fd9cb218e",
+      "id": "d587a6bb-810b-4db8-92ac-cfe9bf52a3cd",
       "name": "Já registrada?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -202,7 +202,7 @@
           },
           "conditions": [
             {
-              "id": "02aa672f-48aa-42db-b7a1-5338f9652431",
+              "id": "c4446631-1357-4628-84b5-f861fc592224",
               "leftValue": "={{ $json.protocolo }}",
               "rightValue": "",
               "operator": {
@@ -219,24 +219,236 @@
       }
     },
     {
-      "id": "7bf16e49-79f2-4919-bbeb-a50b2c00bb8a",
-      "name": "Devolver duplicada",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
+      "id": "c0d102a1-1aff-4356-a007-aa61f82f11b9",
+      "name": "Buscar caso na fila",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "executeOnce": true,
+      "alwaysOutputData": true,
       "position": [
         1100,
         -240
       ],
       "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "escalonamentos"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chave",
+              "condition": "eq",
+              "keyValue": "={{ $('Buscar id_externo').first().json.protocolo }}"
+            }
+          ]
+        },
+        "limit": 1
+      }
+    },
+    {
+      "id": "2ae380aa-1c43-4684-9dc2-7694b22b2855",
+      "name": "Encaminhamento pendente?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        -240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4292658-32b4-48c2-8df0-8ce9abcc6611",
+              "leftValue": "={{ $('Buscar id_externo').first().json.escalonado === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "83306ec9-2158-4ec5-81b2-5b827a7c0ace",
+              "leftValue": "={{ $json.protocolo }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "d4db6c81-32dc-451f-aa14-93ba35b4ab8e",
+      "name": "Retomar encaminhamento",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        -340
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "MDDV2kNcndEH1YFX",
+          "mode": "list",
+          "cachedResultName": "Desafio 02 - 2 Escalonamento humano"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "protocolo": "={{ $('Buscar id_externo').first().json.protocolo }}",
+            "origem": "RECEPCAO",
+            "prioridade": "={{ $('Buscar id_externo').first().json.prioridade }}",
+            "motivo": "={{ $('Buscar id_externo').first().json.motivo_escalonamento }}",
+            "resumo": "={{ $('Buscar id_externo').first().json.resumo }}",
+            "nome": "={{ $('Buscar id_externo').first().json.nome }}",
+            "contato": "={{ [$('Buscar id_externo').first().json.email, $('Buscar id_externo').first().json.telefone].filter(Boolean).join(' / ') }}",
+            "sessao": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "protocolo",
+              "displayName": "protocolo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "origem",
+              "displayName": "origem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "prioridade",
+              "displayName": "prioridade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "motivo",
+              "displayName": "motivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "resumo",
+              "displayName": "resumo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "nome",
+              "displayName": "nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "contato",
+              "displayName": "contato",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "sessao",
+              "displayName": "sessao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "2d30660e-5559-4961-8357-35f6bbd82ba3",
+      "name": "Confirmar fila",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        -340
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Retomada do encaminhamento: confirma que o caso devolvido pelo sub-workflow pertence ao\n// protocolo original. Se não pertencer, a execução falha (Error workflow) e a demanda continua\n// recuperável pelo próximo reenvio. Modo: Run Once for All Items.\nconst demanda = $('Buscar id_externo').first().json;\nconst caso = $input.first().json;\nif (!caso || caso.protocolo !== demanda.protocolo) {\n  throw new Error(`Retomada do encaminhamento não confirmada para ${demanda.protocolo}: o sub-workflow devolveu ${caso && caso.protocolo}`);\n}\nreturn [{ json: { protocolo: caso.protocolo, situacao_fila: caso.situacao, caso_novo: caso.novo === true } }];"
+      }
+    },
+    {
+      "id": "1205be9e-2e04-4e55-9275-9d49396c85b9",
+      "name": "Devolver duplicada",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1980,
+        -240
+      ],
+      "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ protocolo: $json.protocolo, situacao: 'DUPLICADA', resposta: 'Esta demanda já foi registrada sob o protocolo ' + $json.protocolo + '. Nenhum novo registro foi criado. Mensagem automática da Central de Atendimento da SEMA-MT.', categoria: $json.categoria, prioridade: $json.prioridade, escalonado: $json.escalonado === true, situacao_original: $json.situacao }) }}",
+        "responseBody": "={{ JSON.stringify({ protocolo: $('Buscar id_externo').first().json.protocolo, situacao: 'DUPLICADA', resposta: 'Esta demanda já foi registrada sob o protocolo ' + $('Buscar id_externo').first().json.protocolo + '. Nenhum novo registro foi criado. Mensagem automática da Central de Atendimento da SEMA-MT.', categoria: $('Buscar id_externo').first().json.categoria, prioridade: $('Buscar id_externo').first().json.prioridade, escalonado: $('Buscar id_externo').first().json.escalonado === true, situacao_original: $('Buscar id_externo').first().json.situacao, encaminhamento: ($('Retomar encaminhamento').isExecuted ? 'RETOMADO' : ($('Buscar id_externo').first().json.escalonado === true ? 'CONFIRMADO' : 'NAO_EXIGIDO')) }) }}",
         "options": {
           "responseCode": 200
         }
       }
     },
     {
-      "id": "7d1c5a11-f9d9-4deb-a117-3beb51f46293",
+      "id": "54012897-36f7-4b5f-8d36-db1ee4b93936",
       "name": "Classificar demanda",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 2.3,
@@ -296,7 +508,7 @@
       }
     },
     {
-      "id": "0a817111-79c0-4965-be33-d716dd153e5a",
+      "id": "c0d33f11-173d-4096-b41f-a85070530162",
       "name": "Aplicar regras e gerar protocolo",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -310,7 +522,7 @@
       }
     },
     {
-      "id": "aed7fc52-1e44-44ad-af7e-064a4f1c0495",
+      "id": "b9c593d9-1601-4cc0-a317-1e4f71ebf2ce",
       "name": "Redigir resposta",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 2.3,
@@ -362,7 +574,7 @@
       }
     },
     {
-      "id": "e781faf4-378f-44f5-95d9-149d1f95d088",
+      "id": "887ecaaf-0631-4bab-a7b7-dcfc962ff8eb",
       "name": "Revisar resposta",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 2.3,
@@ -422,7 +634,7 @@
       }
     },
     {
-      "id": "d1069ecd-b231-45f2-a3dc-ca9e6ca2af8b",
+      "id": "a8a3d197-40a1-44d5-87e3-5ef38d2d6519",
       "name": "Conferir e decidir envio",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -436,7 +648,7 @@
       }
     },
     {
-      "id": "78e5cf50-287a-4b11-b0ea-6f20af99e912",
+      "id": "b2a28641-59b6-41cf-af27-b9a8f4baf231",
       "name": "Registrar demanda",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
@@ -462,7 +674,7 @@
       }
     },
     {
-      "id": "63cefb1b-a25d-4029-99ff-77031224bae8",
+      "id": "ab7406f5-a34b-488a-9b38-c294b39a554f",
       "name": "Escalonar?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -480,7 +692,7 @@
           },
           "conditions": [
             {
-              "id": "d268f9bb-3485-4fff-9482-196111efff1f",
+              "id": "9139ca68-2770-4c65-b2be-c8e72bd3885c",
               "leftValue": "={{ $('Conferir e decidir envio').item.json.escalonado }}",
               "rightValue": "",
               "operator": {
@@ -497,7 +709,7 @@
       }
     },
     {
-      "id": "8ffba0f9-2794-4f12-b304-f42e21dd94ce",
+      "id": "0330d8da-f695-4e7d-aecf-233b442748a8",
       "name": "Encaminhar à equipe",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
@@ -618,7 +830,7 @@
       }
     },
     {
-      "id": "f4aae8c0-d57f-4c9f-8e95-5e70de1750df",
+      "id": "1c80d775-a0b8-438f-a058-166129bf5834",
       "name": "Responder 201",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
@@ -691,7 +903,7 @@
       "main": [
         [
           {
-            "node": "Devolver duplicada",
+            "node": "Buscar caso na fila",
             "type": "main",
             "index": 0
           }
@@ -699,6 +911,57 @@
         [
           {
             "node": "Classificar demanda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar caso na fila": {
+      "main": [
+        [
+          {
+            "node": "Encaminhamento pendente?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encaminhamento pendente?": {
+      "main": [
+        [
+          {
+            "node": "Retomar encaminhamento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Devolver duplicada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retomar encaminhamento": {
+      "main": [
+        [
+          {
+            "node": "Confirmar fila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmar fila": {
+      "main": [
+        [
+          {
+            "node": "Devolver duplicada",
             "type": "main",
             "index": 0
           }
