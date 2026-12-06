@@ -1,5 +1,8 @@
 # Central de Demandas Ambientais
 
+- **Aluno:** André Luiz Carvalho Nunes
+- **Turma:** Fic_dev noturno
+
 Projeto do Desafio 02 do curso de IA. Os sete workflows do n8n recebem e classificam demandas ambientais, registram protocolos, encaminham casos à equipe humana, atendem pelo chat e geram relatórios diários. O acervo de teste é fictício.
 
 ## Pré-requisitos
