@@ -34,3 +34,7 @@ validacao/acervo/exemplos/dados/resultado_envio.json
 
 # O ZIP é gerado ao final e entregue à parte
 desafio-02-entrega.zip
+
+# Somente o README faz parte da documentação versionada
+*.[mM][dD]
+!/README.md
